@@ -160,10 +160,10 @@ If the gate fails, `res.table()` still returns the numbers — but they are mark
 # (1) Scripts, declarations and the pipeline root — code and prespecification
 SCRIPT_PATHS=(
   .
-  data_NeurOnco/scripts_figure
-  data_NeurOnco/scripts_stage2
-  data_NeurOnco/scripts_stage2/declarations/spatial_design_v1.json
-  data_NeurOnco/scripts_stage2/declarations/dr_design_v1.json
+  script_NeurOnco/scripts_figure
+  script_NeurOnco/scripts_stage2
+  script_NeurOnco/scripts_stage2/declarations/spatial_design_v1.json
+  script_NeurOnco/scripts_stage2/declarations/dr_design_v1.json
 )
 
 # (2) Real datasets — measured data only
