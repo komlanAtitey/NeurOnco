@@ -1,6 +1,6 @@
 ### Downloading the Datasets
 
-In the **Data** section below, click the corresponding **Source** link to download each dataset. After downloading, place the files in their respective directories:
+In the **Data** section of the main Readme page, click the corresponding **Source** link to download each dataset. After downloading, place the files in their respective directories:
 
 - `data_bulk/`
 - `data_geo_s7/`
