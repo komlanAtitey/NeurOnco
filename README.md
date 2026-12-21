@@ -56,12 +56,63 @@ The first failing gate `j*` sets the verdict: *no biological signal*, *confounde
 
 ## Install
 
+> [!IMPORTANT]
+> **Python 3.10–3.12.** `spatialdata` sets the floor at 3.10; `numba==0.60.0` and `llvmlite==0.43.0` set the ceiling at 3.12. The pinned set will not resolve on 3.13. Check with `python -V` before you start.
+
+<details open>
+<summary><b>Full environment</b> — everything needed to reproduce the manuscript</summary>
+
+<br>
+
 ```bash
-pip install -e .
-python -c "import neuronco; print(neuronco.__version__)"
+conda create -n neuronco python=3.12 -y
+conda activate neuronco
+
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m pip install -e .
 ```
 
-Requires Python ≥ 3.10, NumPy and SciPy. Pinned versions for exact reproduction are in [`requirements-lock.txt`](requirements-lock.txt). The orchestrator additionally needs PyYAML, Scanpy and Matplotlib.
+Verify, in order — each step tests more than the last:
+
+```bash
+python -c "import neuronco; print(neuronco.__version__)"
+python -c "import scanpy, squidpy, spatialdata, yaml; print('analysis stack ok')"
+python3 -I pipeline_final/cfp/pipeline.py selftest
+```
+
+The selftest exercises the orchestrator against stub analyses and needs no data. It must end `ALL SELFTESTS PASS` before you run anything on real cohorts.
+
+</details>
+
+<details>
+<summary><b>Method only</b> — the package without the spatial and single-cell stack</summary>
+
+<br>
+
+```bash
+python -m pip install -e .
+```
+
+Pulls NumPy and SciPy alone. Sufficient for `neuronco.NeurOnco`, the unit tests and the benchmarks. **Not** sufficient for `pipeline_final/cfp/pipeline.py`, which additionally needs PyYAML, Scanpy and Matplotlib, nor for the spatial arm, which needs the full environment above.
+
+</details>
+
+<details>
+<summary><b>Running the tests</b></summary>
+
+<br>
+
+`pytest` is a development dependency and is deliberately absent from `requirements.txt`, which records the runtime environment of the run of record:
+
+```bash
+python -m pip install pytest
+python -m pytest tests/ -q
+```
+
+</details>
+
+[`requirements.txt`](requirements.txt) is the exact environment of the run of record — fully pinned, 127 packages, no version ranges. Install it **before** `pip install -e .` so the pins take precedence. [`requirements-lock.txt`](requirements-lock.txt) records the resolved hashes.
 
 ## Quickstart
 
