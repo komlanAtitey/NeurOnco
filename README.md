@@ -296,21 +296,30 @@ The package raises a `RuntimeWarning` past `COLLECTION_EXCLUSION_LIMIT = 50`.
 ## Validation and benchmarks
 
 ```bash
-python -m pytest tests/ -q          # 10 tests, ~0.15 s
-python benchmarks/gsbench.py        # six estimators, six scenarios
-python benchmarks/validate.py       # type-I, power, calibration, robustness
-python benchmarks/generalize.py     # collection-level FDR, exclusion scaling
+python -m pip install pytest      # development dependency, not in requirements.txt
+python -m pytest tests/ -q        # 10 tests, ~0.15 s
+
+python benchmarks/gsbench.py      # six estimators, six scenarios
+python benchmarks/gate_exp.py     # behaviour when the assay cannot detect
+python benchmarks/validate.py     # type-I, power, calibration, robustness
+python benchmarks/generalize.py   # collection-level FDR, exclusion scaling
 ```
 
-Headline results, all reproducible from the above:
+Each benchmark writes its result table beside the script and regenerates its figure. The unit tests cover the null construction, the inference step and the gate algebra, and run offline.
 
-- [x] Self-contained statistics reject a true null in essentially every replicate under a transcriptome-wide shift **and** under an expression-level confound. CAMERA controls the former, not the latter. Expression-matched competitive inference controls both.
-- [x] Within-module co-expression inflates the competitive statistic in proportion to mean inter-gene correlation. The variance-inflation correction restores nominal behaviour at **no cost in power**.
-- [x] Across twenty configurations varying sample size, module size, expression regime and background structure, type-I error stays nominal and the minimum detectable effect matches the comparators. The gate withholds estimates without sacrificing sensitivity.
-- [x] On cohorts degraded until the positive control fails, four comparators asserted a null on a module carrying a real effect in 35–45% of replicates. NeurOnco returned `NOT EVALUABLE`.
-- [ ] Real-cohort comparison on the four bulk cohorts — **pre-declared, not yet run.** See [Known limitations](#known-limitations).
+### What the benchmarks establish
 
-Full protocol, tables and figures: [`docs/validation.md`](docs/validation.md).
+- [x] **Competitive inference with expression matching is the only configuration calibrated under both failure modes.** Self-contained statistics reject a true null in essentially every replicate under a transcriptome-wide shift *and* under an expression-level confound. CAMERA controls the former, not the latter.
+- [x] **Within-module co-expression inflates the competitive statistic** in proportion to mean inter-gene correlation — the failure mode described for correlated gene sets. The variance-inflation correction restores nominal behaviour at **no cost in power**.
+- [x] **Calibration holds across twenty configurations** varying sample size, module size, expression regime and background structure. The minimum detectable effect matches the comparators, so the gate withholds estimates without sacrificing sensitivity.
+- [x] **The gate converts an undetectable false negative into a declared one.** On cohorts degraded until the positive control fails, four comparators asserted a null on a module carrying a real effect in 35–45% of replicates. NeurOnco returned `NOT EVALUABLE`.
+- [x] **Two claims asserted elsewhere in the supplement are now measured:** calibration is insensitive to the bin count *B*, and the test is conservative at low draw counts, as *D*′ < *D* predicts.
+- [ ] **Real-cohort comparison on the four bulk cohorts — pre-declared, not yet run.** The protocol and its seven criteria are fixed in [`benchmarks/README.md`](benchmarks/README.md). Everything above is on simulated cohorts with known truth.
+
+> [!NOTE]
+> The unchecked box is deliberate. The simulations establish that the estimator behaves correctly where truth is known; they do not establish how it ranks against the alternatives on these specific cohorts. Those are different claims and only one of them has been tested.
+
+Full protocol, result tables and figures: [`docs/validation.md`](docs/validation.md) and Supplementary Information 5, sections 2–4.
 
 ## Repository layout
 
