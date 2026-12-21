@@ -1,6 +1,6 @@
 # NeurOnco
 
-**A control-guided framework for testing predefined gene modules in paired tumour/normal cohorts.**
+**Control-guided inference for predefined gene modules, applied to neurotrophic signaling in lung cancer**
 
 [![Python](https://img.shields.io/badge/python-%E2%89%A53.10-blue.svg)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-TBD-lightgrey.svg)](LICENSE)
