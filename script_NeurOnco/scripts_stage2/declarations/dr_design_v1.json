@@ -1,0 +1,133 @@
+{
+  "_INSTRUCTION": "Fill declared_utc and declared_by, then do not change this file. Every parameter below must be fixed before any expression matrix is loaded. Changing a parameter after seeing a result makes the result post-hoc and it must be reported as such.",
+  "declared_utc": "PENDING -- fill with the UTC timestamp at which this file is first saved",
+  "declared_by": "PENDING",
+  "analysis": "dimensionality reduction, clustering stability, integration",
+  "plan_reference": "spatial-and-dr-implementation-plan.md Part 5",
+  "datasets": {
+    "primary": "LuCA core release h5ad (cell level), see subsample.source_file",
+    "external": "GSE308103 snRNA, 23 paired donors, 413,697 nuclei",
+    "spatial_link": "GSE307534 via deconvolution only; matrices are never concatenated",
+    "pseudobulk_crosscheck": "data_/luca_ct/ -- 12 per-cell-type pseudobulk TSVs. The object the existing per-cell-type results were computed on; agreement with the cell-level run is evidence the structure is not an artifact of either."
+  },
+  "subsample": {
+    "_why": "the LuCA core release is ~892k cells x 17,764 genes and 12GB on disk; reading it unbacked exhausts a laptop. The h5ad is opened backed, filtered on obs alone, and only the retained rows are materialised.",
+    "source_file": "data_original_luca/46e0287b-9a33-4e83-99f3-8c044131bfdc.h5ad",
+    "_source_note": "the CORE release: 892,296 cells, 298 donors, 21 datasets, 19 studies -- matches the '21 dataset and 19 study values' recorded in s7-cohort-enumeration.md. The 1,283,972-cell file is the EXTENDED atlas (29 datasets, 318 donors, extra cell_type_neutro columns) and is NOT what the project's results were computed on.",
+    "donor_key": "donor_id",
+    "origins": [
+      "normal_adjacent",
+      "tumor_primary"
+    ],
+    "_origins_note": "the paired within-donor contrast. 'tumor_metastasis' and 'effusion' are excluded: the project's design is primary tumour versus adjacent normal.",
+    "exclude_doublets": true,
+    "max_cells_per_donor": 500,
+    "_cap_note": "donor-stratified, not uniform. A uniform subsample would be dominated by the highest-yield donors, and donor is the replication unit for every test downstream. Donors below the cap keep all their cells. Raise the cap if memory allows; the cap is declared here so it is not tuned after seeing a result."
+  },
+  "preprocessing": {
+    "normalize": "normalize_total then log1p",
+    "n_hvg": 2000,
+    "hvg_flavor": "seurat_v3",
+    "scale": false,
+    "_scale_note": "no z-scaling before PCA: it upweights low-expression genes and the signature scores are computed on the unscaled log matrix"
+  },
+  "pca": {
+    "n_comps": 50,
+    "_n_comps_note": "fixed in advance; the variance curve is REPORTED (fig M1) but is not used to re-choose n_comps after the fact",
+    "svd_solver": "arpack"
+  },
+  "clustering": {
+    "method_preferred": "leiden",
+    "resolution_ladder": [
+      0.1,
+      0.2,
+      0.4,
+      0.8,
+      1.2,
+      2.0,
+      3.0
+    ],
+    "method_fallback": "kmeans",
+    "kmeans_ladder": [
+      2,
+      4,
+      6,
+      10,
+      14,
+      20,
+      28
+    ],
+    "_fallback_note": "kmeans is used only where leidenalg is unavailable; which one ran is recorded in the run log and in M4",
+    "primary_resolution": 0.8,
+    "bootstrap": {
+      "n_boot": 25,
+      "subsample_frac": 0.8
+    }
+  },
+  "embeddings": {
+    "umap": {
+      "min_dist": 0.3,
+      "n_neighbors": 15
+    },
+    "tsne": {
+      "perplexity": 30
+    },
+    "status": "DISPLAY ONLY",
+    "_rule": "no quantitative claim may rest on an embedding coordinate; neither UMAP nor t-SNE preserves density or global distance. Distances, silhouettes, stability and LISI are computed in PCA space. assert_pca_space() enforces this in code."
+  },
+  "batch_correction": {
+    "batch_key": "dataset",
+    "methods": [
+      "harmony",
+      "scvi",
+      "bbknn"
+    ],
+    "assessment": "iLISI and cLISI reported together, never iLISI alone",
+    "_rule": "a method that mixes batches by destroying cell-type structure scores WELL on iLISI and BADLY on cLISI. iLISI up with cLISI stable = integrated; both up = over-corrected; iLISI flat = under-corrected.",
+    "over_correction_tolerance": 0.1
+  },
+  "external_annotation": {
+    "status": "DECISION REQUIRED BEFORE STEP 7 -- GSE308103 RAW archives carry no labels at any level",
+    "route_a": "label transfer from LuCA (scANVI or Symphony)",
+    "route_a_caveat": "LuCA is the discovery dataset, so transferred labels are NOT independent for questions about LuCA-derived populations; adequate for a targeted ADRB2 test",
+    "route_b": "de novo leiden",
+    "rule": "run both and compare; agreement between them is the evidence that the annotation is not an artifact of either"
+  },
+  "cross_technology": {
+    "metric": "neighbour-voting AUROC, per cell type",
+    "summary": "per-type minimum, not the mean",
+    "_summary_note": "a mean lets one irreproducible type hide behind several reproducible ones",
+    "reading": {
+      "not_reproducible": "<= 0.6",
+      "reproducible": "> 0.8"
+    },
+    "donor_separation": "REQUIRED -- reference and query must not share donors. Splitting one object without separating donors makes every cell its own nearest reference and reports self-matching as reproducibility."
+  },
+  "signature_coherence": {
+    "k_neighbours": 30,
+    "n_perm": 2000,
+    "statistic": "correlation between a cell's signature score and the mean score of its k nearest neighbours in PCA space",
+    "null": "permutation of scores over cells, preserving the embedding and the score distribution exactly"
+  },
+  "signatures_scored": [
+    "NRP_receptor",
+    "NRP_axon_guidance",
+    "humoral_cachexia",
+    "CTRL_proliferation",
+    "CTRL_olfactory"
+  ],
+  "signatures_excluded": {
+    "NRP_neurotrophic": "NGF, ARTN, GDNF at 0/4 Visium sections and 0/75 snRNA samples; NRTN 1/4 and 0/75. Scoring a module whose members are at zero produces a number, not a result."
+  },
+  "scoring": {
+    "method": "expression-matched control subtraction with cross-module exclusion, identical to exposure_innervation.scoring",
+    "n_expression_bins": 20,
+    "n_draws": 50,
+    "_note": "scanpy.tl.score_genes is NOT used: it bins differently and the result would not be comparable with the bulk estimand"
+  },
+  "bh_families": [
+    "signature coherence: signatures, one family",
+    "cross-technology AUROC: cell types, one family"
+  ],
+  "seed": 20261121
+}

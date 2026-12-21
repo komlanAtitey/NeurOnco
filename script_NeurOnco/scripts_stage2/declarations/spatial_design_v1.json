@@ -1,0 +1,48 @@
+{
+  "_INSTRUCTION": "Fill declared_utc and the PENDING fields from Stage 0 output, then do not change this file. Every parameter below must be fixed before any expression matrix is loaded.",
+  "declared_utc": "PENDING",
+  "declared_by": "PENDING",
+  "series": "GSE307534",
+  "sections_used": "all (from results/inventory/section_manifest.csv)",
+  "spot_inclusion": {
+    "in_tissue": 1,
+    "min_counts_per_spot": 500,
+    "min_genes_per_spot": 250,
+    "max_counts_quantile": 0.995,
+    "mito_rule": "PENDING: apply only if inventory_summary.json reports mito_qc_available=true"
+  },
+  "section_inclusion": { "min_spots_passing": 1500 },
+  "spatial_graph": { "type": "knn", "k": 6, "row_standardised": true },
+  "domains": {
+    "method": "leiden_on_spatial_graph",
+    "resolution_ladder": [0.2, 0.4, 0.8, 1.2, 2.0],
+    "primary_resolution": 0.8,
+    "min_spots_per_domain_per_section": 50
+  },
+  "detection_floor_derivation": {
+    "rule": "scoreable iff expected nonzero spots per domain >= 30",
+    "min_spots_per_domain": 50,
+    "implied_spot_detection_floor": 0.60,
+    "note": "arithmetic from the binning design; NOT transferred from the nuclear 5% bar"
+  },
+  "primary_estimand": {
+    "level": "section",
+    "rationale": "a 15% detection rate cannot support a domain-level mean from 50 spots; domains describe architecture, signatures are scored per section and paired by donor",
+    "gene_level_maps": "DISPLAY ONLY -- never the inferential quantity"
+  },
+  "aggregation": {
+    "unit": "donor",
+    "rule": "per-section statistic -> mean within donor -> donor-level test",
+    "min_donors_for_test": 3
+  },
+  "signatures_scored": ["NRP_receptor", "NRP_axon_guidance", "NRP_neurotrophic",
+                        "humoral_cachexia", "proliferation_positive_control",
+                        "olfactory_negative_control"],
+  "signatures_excluded": {
+    "neurotrophic_ligands": "NGF, ARTN, GDNF at 0/4 sections, NRTN 1/4 -- not scoreable, not to be scored"
+  },
+  "validity_gate": "olfactory negative control must show Moran's I ~ 0; if it does not, the graph or normalisation induces autocorrelation and the run is void",
+  "bh_families": ["signatures x domains at primary resolution",
+                  "progression contrast: signatures, one family"],
+  "seed": 20261121
+}
